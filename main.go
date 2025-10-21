@@ -16,6 +16,7 @@ var (
 	imgFormat  = flag.String("img", "png", "diagram image format: png|svg")
 	pdfOnly    = flag.Bool("pdf-only", false, "only generate PDF")
 	docxOnly   = flag.Bool("docx-only", false, "only generate DOCX")
+	gdocOnly   = flag.Bool("gdoc-only", false, "only generate ODT for Google Docs")
 	title      = flag.String("title", "", "override document title metadata")
 	outDirFlag = flag.String("out", "build", "output directory")
 	scale      = flag.Float64("scale", 1.2, "diagram scale for PNG via mmdc")
@@ -43,7 +44,7 @@ func main() {
 	if err := ensure("pandoc"); err != nil {
 		fail("pandoc not found on PATH.")
 	}
-	if !*docxOnly { // PDF path requires tectonic as the pdf-engine
+	if !*docxOnly && !*gdocOnly { // PDF path requires tectonic as the pdf-engine
 		if err := ensure("tectonic"); err != nil {
 			fail("tectonic not found on PATH (required for PDF).")
 		}
@@ -81,7 +82,7 @@ func main() {
 	if metaTitle == "" {
 		metaTitle = inBase
 	}
-	if !*docxOnly {
+	if !*docxOnly && !*gdocOnly {
 		pdfOut := filepath.Join(outDir, inBase+".pdf")
 		must(runCmd("pandoc",
 			preMD,
@@ -92,7 +93,7 @@ func main() {
 		))
 		fmt.Println("PDF :", pdfOut)
 	}
-	if !*pdfOnly {
+	if !*pdfOnly && !*gdocOnly {
 		docxOut := filepath.Join(outDir, inBase+".docx")
 		must(runCmd("pandoc",
 			preMD,
@@ -100,6 +101,17 @@ func main() {
 			"-o", docxOut,
 		))
 		fmt.Println("DOCX:", docxOut)
+	}
+	if *gdocOnly || (!*pdfOnly && !*docxOnly) {
+		odtOut := filepath.Join(outDir, inBase+".odt")
+		must(runCmd("pandoc",
+			preMD,
+			"-f", "markdown",
+			"-t", "odt",
+			"-s",
+			"-o", odtOut,
+		))
+		fmt.Println("ODT :", odtOut)
 	}
 	fmt.Println("Done.")
 }
